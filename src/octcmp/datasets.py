@@ -1,3 +1,4 @@
+from abc import abstractmethod
 from pathlib import Path
 import random
 import numpy as np
@@ -8,12 +9,35 @@ from natsort import natsorted
 IMAGE_TYPES = [".jpg", ".jpeg", ".tiff", ".tif", ".png"]
 
 
-class DatasetLoader:
+class MOTFLoader:
     def __init__(self, dataset_path: Path):
         self.dataset_path = dataset_path / "Prime_FULL"
 
+    @abstractmethod
+    def next_test(self):
+        pass
 
-class OlivesLoader(DatasetLoader):
+    @abstractmethod
+    def get_fundus_image(self) -> PhotoImage:
+        pass
+
+    @abstractmethod
+    def get_b_scans(self, index) -> list[PhotoImage]:
+        pass
+
+    @abstractmethod
+    def check_answer(self, oct_vol_index) -> bool:
+        pass
+
+    @staticmethod
+    def _photo_image(image: np.ndarray):
+        height, width = image.shape
+        data = f"P5 {width} {height} 255 ".encode() + image.astype(np.uint8).tobytes()
+        photo_image = PhotoImage(width=width, height=height, data=data, format="PPM")
+        return photo_image.subsample(2)
+
+
+class MOTFOlivesLoader(MOTFLoader):
     def __init__(self, dataset_path: Path):
         super().__init__(dataset_path)
         self.all_patient_paths = [p for p in self.dataset_path.iterdir() if p.is_dir()]
@@ -62,22 +86,10 @@ class OlivesLoader(DatasetLoader):
                 self.real_fundus = iio.imread(fundus_paths[0])
 
     def get_fundus_image(self):
-        return self.__photo_image(self.real_fundus)
+        return self._photo_image(self.real_fundus)
 
     def get_b_scans(self, index):
-        return [self.__photo_image(b_scans[index]) for b_scans in self.patient_b_scans]
+        return [self._photo_image(b_scans[index]) for b_scans in self.patient_b_scans]
 
     def check_answer(self, oct_vol_index) -> bool:
         return oct_vol_index == self._correct_oct_vol_index
-
-    @staticmethod
-    def __photo_image(image: np.ndarray):
-        height, width = image.shape
-        data = f"P5 {width} {height} 255 ".encode() + image.astype(np.uint8).tobytes()
-        photo_image = PhotoImage(width=width, height=height, data=data, format="PPM")
-        return photo_image.subsample(2)
-
-
-# olives_loader = OlivesLoader(
-#     Path("/home/jonathankron/Documents/Github/octcmp/data/OLIVES/")
-# )
