@@ -1,9 +1,10 @@
 from abc import abstractmethod
+import io
 from pathlib import Path
 import random
+from PIL import Image
 import numpy as np
 import imageio.v3 as iio
-from tkinter import PhotoImage
 from natsort import natsorted
 
 IMAGE_TYPES = [".jpg", ".jpeg", ".tiff", ".tif", ".png"]
@@ -18,11 +19,11 @@ class MOTFLoader:
         pass
 
     @abstractmethod
-    def get_fundus_image(self) -> PhotoImage:
+    def get_fundus_image(self) -> bytes:
         pass
 
     @abstractmethod
-    def get_b_scans(self, index) -> list[PhotoImage]:
+    def get_b_scans(self, index) -> list[bytes]:
         pass
 
     @abstractmethod
@@ -30,11 +31,12 @@ class MOTFLoader:
         pass
 
     @staticmethod
-    def _photo_image(image: np.ndarray):
-        height, width = image.shape
-        data = f"P5 {width} {height} 255 ".encode() + image.astype(np.uint8).tobytes()
-        photo_image = PhotoImage(width=width, height=height, data=data, format="PPM")
-        return photo_image.subsample(2)
+    def _np_array_to_image(image):
+        image = Image.fromarray(image)
+        with io.BytesIO() as buf:
+            image.save(buf, format="PNG")
+            image_bytes = buf.getvalue()
+        return image_bytes
 
 
 class MOTFOlivesLoader(MOTFLoader):
@@ -86,10 +88,12 @@ class MOTFOlivesLoader(MOTFLoader):
                 self.real_fundus = iio.imread(fundus_paths[0])
 
     def get_fundus_image(self):
-        return self._photo_image(self.real_fundus)
+        return self._np_array_to_image(self.real_fundus)
 
     def get_b_scans(self, index):
-        return [self._photo_image(b_scans[index]) for b_scans in self.patient_b_scans]
+        return [
+            self._np_array_to_image(b_scans[index]) for b_scans in self.patient_b_scans
+        ]
 
     def check_answer(self, oct_vol_index) -> bool:
         return oct_vol_index == self._correct_oct_vol_index
