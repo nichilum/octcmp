@@ -15,7 +15,9 @@ class SettingsLauncher(TKMT.ThemedTKinterFrame):
         self.run()
 
     def run_module(self, module):
+        self.root.withdraw()
         module()
+        self.root.destroy()
 
 
 if __name__ == "__main__":
