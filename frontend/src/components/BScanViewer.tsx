@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { bscanUrl  } from "../api";
 import type {Volume} from "../api";
 import { usePreload } from "../hooks/usePreload";
 
@@ -15,7 +14,7 @@ const DRAG_PX_PER_SCAN = 3;
 
 export function BScanViewer({ volume, label, index, onIndexChange }: Props) {
   const max = volume.size - 1;
-  const { loaded, ready } = usePreload(volume.id, volume.size);
+  const { loaded, ready } = usePreload(volume.scans);
 
   const stage = useRef<HTMLDivElement>(null);
   const indexRef = useRef(index);
@@ -92,7 +91,7 @@ export function BScanViewer({ volume, label, index, onIndexChange }: Props) {
         }}
       >
         <img
-          src={bscanUrl(volume.id, index)}
+          src={volume.scans[index]}
           alt=""
           draggable={false}
           className="h-full w-full object-contain"

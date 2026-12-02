@@ -3,11 +3,10 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   caseQuery,
-  fundusUrl,
   planQuery,
   resultsQuery
-  
-  
+
+
 } from "../../api";
 import type {Case, Result} from "../../api";
 import { BScanViewer } from "../../components/BScanViewer";
@@ -126,7 +125,7 @@ function CaseView({
           </figcaption>
           <div className="bg-black">
             <img
-              src={fundusUrl(c.fundusId)}
+              src={c.fundusImage}
               alt="Fundus photograph"
               className="mx-auto max-h-[calc(100dvh-11rem)] w-full object-contain"
             />
