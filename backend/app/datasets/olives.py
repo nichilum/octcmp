@@ -43,7 +43,7 @@ class OlivesLoader(DataLoader):
     def get_fundus_img(self, id):
         start = time.time_ns()
 
-        img_data = iio.imread(self.fundus_imgs.get(id))
+        img_data = iio.imread(self.fundus_imgs.get(id))[::2, ::2]
         img_base64 = self._np_array_to_base64(img_data)
 
         print("sampling took: ", (time.time_ns() - start) / 1000000, "ms")
@@ -62,7 +62,9 @@ class OlivesLoader(DataLoader):
         b_scans = []
         oct_vol = self.oct_vols[id]
         for path in oct_vol:
-            b_scans.append(self._np_array_to_base64(iio.imread(path)))
+            b_scans.append(
+                self._np_array_to_base64(iio.imread(path)[::2, ::2])
+            )  # TODO: [::2,::2] removes every seconds pixel
 
         print("sampling took: ", (time.time_ns() - start) / 1000000, "ms")
         return b_scans
