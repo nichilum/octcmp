@@ -10,4 +10,8 @@ dependencies = [
     "numpy>=2.5.5",
     "oct-converter>=0.7.0",
     "pillow>=13.0.0",
+    "sqlmodel>=0.0.50",
 ]
+
+[tool.fastapi]
+entrypoint = "app.main:app"
