@@ -30,6 +30,7 @@
 
             env = {
               TANSTACK_CLI_TELEMETRY_DISABLED = 1;
+              DO_NOT_TRACK = 1;
             };
           };
         }
