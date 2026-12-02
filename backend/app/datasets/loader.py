@@ -24,7 +24,7 @@ class DataLoader:
         """Get list of ids for all fundus images"""
 
     @abstractmethod
-    def get_fundus_img_random(self) -> UUID:
+    def get_fundus_img_random(self, amount: int) -> list[UUID]:
         """Get random fundus image id"""
 
     @abstractmethod
@@ -36,12 +36,12 @@ class DataLoader:
         """Get list of ids for all oct volumes"""
 
     @abstractmethod
-    def get_oct_vol_random(self) -> str:
+    def get_oct_vols_random(self, amount: int) -> list[UUID]:
         """Get random oct volume id"""
 
     @abstractmethod
-    def get_oct_vol(self, id: UUID) -> str:
-        """Get list of all base64 encoded b scans in volume by id"""
+    def get_oct_vol(self, id: UUID) -> list[bytes]:
+        """Get ordered list of all base64 encoded b scans in volume by id"""
 
     @staticmethod
     def _np_array_to_base64(arr):
