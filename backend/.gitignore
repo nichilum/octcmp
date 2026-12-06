@@ -46,3 +46,4 @@ coverage.xml
 .vscode/
 *.swp
 *.swo
+.env
