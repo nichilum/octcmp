@@ -70,6 +70,7 @@ class __OCTVolumeBase(SQLModel):
     fundus_image_id: uuid.UUID | None = Field(
         default=None, index=True, foreign_key="fundusimage.id"
     )
+    dataset: str | None = Field(default=None, index=True)
 
 
 class OCTVolume(__OCTVolumeBase, table=True):
@@ -101,6 +102,7 @@ class __FundusImageBase(SQLModel):
     oct_volume_id: uuid.UUID | None = Field(
         default=None, index=True, foreign_key="octvolume.id"
     )
+    dataset: str | None = Field(default=None, index=True)
 
 
 class FundusImage(__FundusImageBase, table=True):

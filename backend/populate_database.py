@@ -1,3 +1,4 @@
+from email import message
 import os
 import uuid
 from abc import abstractmethod
@@ -5,7 +6,7 @@ from pathlib import Path
 
 import inquirer
 from dotenv import load_dotenv
-from sqlmodel import Session
+from sqlmodel import Session, delete
 from tqdm import tqdm
 
 import app.database.session
@@ -15,12 +16,26 @@ IMAGE_TYPES = [".jpg", ".jpeg", ".tiff", ".tif", ".png"]
 
 
 class DataLoader:
-    def __init__(self, dataset_path: Path, url: str):
+    def __init__(self, dataset_path: Path, dataset_name: str, delete: bool):
         self.dataset_path = dataset_path
-        self.url = url
+        self.url = os.getenv("BACKEND_URL")
+        self.dataset = dataset_name
+        self.delete = delete
 
     def populate(self):
         """populate wrapper with session"""
+        if self.delete:
+            with Session(app.database.session.engine) as session:
+                patients = delete(Patient).where(Patient.dataset == self.dataset)
+                oct_volumes = delete(OCTVolume).where(OCTVolume.dataset == self.dataset)
+                fundus_images = delete(FundusImage).where(
+                    FundusImage.dataset == self.dataset
+                )
+                session.exec(patients)
+                session.exec(oct_volumes)
+                session.exec(fundus_images)
+                session.commit()
+
         with Session(app.database.session.engine) as session:
             self._populate(session)
             session.commit()
@@ -31,8 +46,8 @@ class DataLoader:
 
 
 class OlivesLoader(DataLoader):
-    def __init__(self, dataset_path: Path, url: str):
-        super().__init__(dataset_path / "Prime_FULL", url)
+    def __init__(self, delete: bool):
+        super().__init__(Path(str(os.getenv("OLIVES_PATH"))), "OLIVES", delete)
 
     def _populate(self, session):
         patient_paths = [p for p in self.dataset_path.iterdir() if p.is_dir()]
@@ -40,7 +55,7 @@ class OlivesLoader(DataLoader):
             patient_id = uuid.uuid4()
             patient = Patient(
                 id=patient_id,
-                dataset="OLIVES",
+                dataset=self.dataset,
                 path=patient_path.as_posix(),
             )
 
@@ -72,6 +87,7 @@ class OlivesLoader(DataLoader):
                         generated=False,
                         patient_id=patient_id,
                         fundus_image_id=fundus_image_id,
+                        dataset=self.dataset,
                     )
                     fundus_image = FundusImage(
                         id=fundus_image_id,
@@ -81,6 +97,7 @@ class OlivesLoader(DataLoader):
                         generated=False,
                         patient_id=patient_id,
                         oct_volume_id=oct_volume_id,
+                        dataset=self.dataset,
                     )
                     session.add(oct_volume)
                     session.add(fundus_image)
@@ -105,11 +122,12 @@ if __name__ == "__main__":
             choices=[("OLIVES", OlivesLoader), ("AIREADI", AireadiLoader)],
             default=[],
         ),
+        inquirer.Confirm(
+            "delete", message="Delete entries matching dataset", default=True
+        ),
     ]
 
     answers = inquirer.prompt(questions)
     if answers:
         for loader in answers["datasets"]:
-            loader(
-                Path(str(os.getenv("OLIVES_PATH"))), os.getenv("BACKEND_URL")
-            ).populate()
+            loader(answers["delete"]).populate()
