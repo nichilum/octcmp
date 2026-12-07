@@ -12,7 +12,7 @@ IMAGE_TYPES = [".jpg", ".jpeg", ".tiff", ".tif", ".png"]
 
 
 def load_image_to_np_array(image_path):
-    return iio.imread(image_path)[::3, ::3]
+    return iio.imread(image_path)[::2, ::2]
 
 
 def np_array_to_base64(arr):

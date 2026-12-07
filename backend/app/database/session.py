@@ -15,9 +15,13 @@ def get_session():
         yield session
 
 
+def create_db():
+    SQLModel.metadata.create_all(engine)
+
+
 @asynccontextmanager
 async def lifespan(app: APIRouter):
     # startup:
-    SQLModel.metadata.create_all(engine)
+    create_db()
     yield
     # shutdown:
