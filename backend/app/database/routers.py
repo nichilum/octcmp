@@ -61,7 +61,7 @@ PATIENTS
 """
 
 
-@patients_router.get("/data/patients", response_model=list[PatientGET])
+@patients_router.get("/patients", response_model=list[PatientGET])
 def get_patients(
     session: Annotated[Session, Depends(get_session)],
     random: bool = False,
@@ -76,7 +76,7 @@ def get_patients(
     return patients
 
 
-@patients_router.post("/data/patients", response_model=PatientGET)
+@patients_router.post("/patients", response_model=PatientGET)
 def post_patient(
     session: Annotated[Session, Depends(get_session)], patient: PatientPOST
 ):
@@ -95,7 +95,7 @@ OCT VOLUMES
 """
 
 
-@oct_volumes_router.get("/data/oct_volumes")
+@oct_volumes_router.get("/oct_volumes")
 def get_oct_volumes(
     session: Annotated[Session, Depends(get_session)],
     random: bool = False,
@@ -147,7 +147,7 @@ def get_oct_volumes(
     )
 
 
-@oct_volumes_router.get("/data/oct_volumes/{oct_volume_id}")
+@oct_volumes_router.get("/oct_volumes/{oct_volume_id}")
 def get_oct_volume(
     session: Annotated[Session, Depends(get_session)],
     oct_volume_id: uuid.UUID,
@@ -160,7 +160,7 @@ def get_oct_volume(
     return oct_volume_append_data(oct_volume) if image_data else oct_volume
 
 
-@oct_volumes_router.post("/data/oct_volumes", response_model=OCTVolumeGET)
+@oct_volumes_router.post("/oct_volumes", response_model=OCTVolumeGET)
 def post_oct_volume(
     session: Annotated[Session, Depends(get_session)], oct_volume: OCTVolumePOST
 ):
@@ -185,7 +185,7 @@ FUNDUS IMAGES
 """
 
 
-@fundus_images_router.get("/data/fundus_images")
+@fundus_images_router.get("/fundus_images")
 def get_fundus_images(
     session: Annotated[Session, Depends(get_session)],
     random: bool = False,
@@ -237,7 +237,7 @@ def get_fundus_images(
     )
 
 
-@fundus_images_router.get("/data/fundus_images/{fundus_image_id}")
+@fundus_images_router.get("/fundus_images/{fundus_image_id}")
 def get_fundus_image(
     session: Annotated[Session, Depends(get_session)],
     fundus_image_id: uuid.UUID,
@@ -250,7 +250,7 @@ def get_fundus_image(
     return fundus_image_append_data(fundus_image) if image_data else fundus_image
 
 
-@fundus_images_router.post("/data/fundus_images", response_model=FundusImageGET)
+@fundus_images_router.post("/fundus_images", response_model=FundusImageGET)
 def post_fundus_image(
     session: Annotated[Session, Depends(get_session)], fundus_image: FundusImagePOST
 ):
