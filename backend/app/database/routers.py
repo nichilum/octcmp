@@ -27,6 +27,7 @@ from app.database.schemas import (
     TestPOST,
 )
 from app.database.session import get_session
+from app.security import DEV_PROTECTED
 
 tests_router = APIRouter()
 patients_router = APIRouter()
@@ -76,12 +77,16 @@ def get_patients(
     return patients
 
 
-@patients_router.post("/patients", response_model=PatientGET)
+@patients_router.post(
+    "/patients", response_model=PatientGET, dependencies=DEV_PROTECTED
+)
 def post_patient(
     session: Annotated[Session, Depends(get_session)], patient: PatientPOST
 ):
     if patient.dataset and patient.dataset not in PATIENT_DATASETS:
-        raise HTTPException(status_code=500, detail=f"dataset: {PATIENT_DATASETS}")
+        raise HTTPException(
+            status_code=500, detail=f"dataset must be one of: {PATIENT_DATASETS}"
+        )
 
     db_patient = Patient.model_validate(patient)
     session.add(db_patient)
@@ -160,7 +165,9 @@ def get_oct_volume(
     return oct_volume_append_data(oct_volume) if image_data else oct_volume
 
 
-@oct_volumes_router.post("/oct_volumes", response_model=OCTVolumeGET)
+@oct_volumes_router.post(
+    "/oct_volumes", response_model=OCTVolumeGET, dependencies=DEV_PROTECTED
+)
 def post_oct_volume(
     session: Annotated[Session, Depends(get_session)], oct_volume: OCTVolumePOST
 ):
@@ -170,7 +177,8 @@ def post_oct_volume(
         and oct_volume.eye not in EYES
     ):
         raise HTTPException(
-            status_code=500, detail=f"type: {OCT_VOLUME_TYPES}, eye: {EYES}"
+            status_code=500,
+            detail=f"type must be one of: {OCT_VOLUME_TYPES}, eye must be one of: {EYES}",
         )
 
     db_oct_volume = OCTVolume.model_validate(oct_volume)
@@ -250,7 +258,9 @@ def get_fundus_image(
     return fundus_image_append_data(fundus_image) if image_data else fundus_image
 
 
-@fundus_images_router.post("/fundus_images", response_model=FundusImageGET)
+@fundus_images_router.post(
+    "/fundus_images", response_model=FundusImageGET, dependencies=DEV_PROTECTED
+)
 def post_fundus_image(
     session: Annotated[Session, Depends(get_session)], fundus_image: FundusImagePOST
 ):
@@ -260,7 +270,8 @@ def post_fundus_image(
         and fundus_image.eye not in EYES
     ):
         raise HTTPException(
-            status_code=500, detail=f"type: {FUNDUS_IMAGE_TYPES}, eye: {EYES}"
+            status_code=500,
+            detail=f"type must be one of: {FUNDUS_IMAGE_TYPES}, eye must be one of: {EYES}",
         )
 
     db_fundus_image = FundusImage.model_validate(fundus_image)
