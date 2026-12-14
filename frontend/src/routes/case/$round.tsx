@@ -66,11 +66,6 @@ function CaseView({
     if (nextFundusId) qc.query(caseQuery(nextFundusId));
   }, [qc, nextFundusId]);
 
-  const setIndex = (v: 0 | 1) => (i: number) => {
-    seen.current[v].add(i);
-    setIdx((prev) => (v === 0 ? [i, prev[1]] : [prev[0], i]));
-  };
-
   const submit = () => {
     if (!choice) return;
     const result: Result = {
@@ -141,8 +136,6 @@ function CaseView({
             key={v.id}
             volume={v}
             label={i === 0 ? "A" : "B"}
-            index={idx[i]}
-            onIndexChange={setIndex(i as 0 | 1)}
           />
         ))}
       </main>
