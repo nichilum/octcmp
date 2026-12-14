@@ -2,10 +2,20 @@ import { queryOptions  } from "@tanstack/react-query";
 import type {QueryClient} from "@tanstack/react-query";
 
 const ROUNDS = 10;
-const OCT_VOLUME_SIZE = 49;
 const OCT_SCAN_WIDTH = 512;
 const OCT_SCAN_HEIGHT = 512;
 const API_PATH = "http://localhost:8000";
+
+type FundusImage = {
+  id: string;
+  oct_volume_id: string | null;
+  image_data?: string;
+};
+
+type OCTVolume = {
+  id: string;
+  image_data?: string[];
+};
 
 export type Volume = {
   id: string;
@@ -31,16 +41,13 @@ export type Result = {
   coverage: Record<string, number>; // volume id -> fraction of B-scans viewed
 };
 
-// Accepts JSON-encoded ("abc") or plain-text ids.
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(API_PATH + path);
-  if (!res.ok) throw new Error(`${path}: ${res.status}`);
-  const text = await res.text();
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    return text.trim() as T;
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new Error(`${path}: ${res.status}${detail ? ` ${detail}` : ""}`);
   }
+  return (await res.json()) as T;
 }
 
 function shuffle<T>(a: T[]): T[] {
@@ -55,69 +62,93 @@ function shuffle<T>(a: T[]): T[] {
 /** Which fundus images this run will use, in order. */
 export const planQuery = queryOptions({
   queryKey: ["plan"],
-  queryFn: async () => [
-    ...new Set(await get<string[]>(`/data/fundus/random?amount=${ROUNDS}`)),
-  ],
+  queryFn: async () => {
+    const params = new URLSearchParams({
+      random: "true",
+      unique_patients: "true",
+      has_oct_volume: "true",
+      limit: String(ROUNDS),
+    });
+    const images = await get<FundusImage[]>(`/data/fundus_images?${params}`);
+    return [...new Set(images.map((image) => image.id))];
+  },
   staleTime: Infinity,
   gcTime: Infinity,
 });
 
-async function loadFundus(id: string): Promise<string> {
-const image = await get<unknown>(`/data/fundus/${id}`);
-if (typeof image !== "string") {
-  throw new Error(`/data/fundus/${id}: expected base64-encoded PNG data`);
-}
-return `data:image/png;base64,${image}`;
+async function loadFundus(id: string): Promise<{
+  image: string;
+  octVolumeId: string;
+}> {
+  const path = `/data/fundus_images/${encodeURIComponent(id)}?image_data=true`;
+  const fundus = await get<FundusImage>(path);
+  if (typeof fundus.image_data !== "string") {
+    throw new Error(`${path}: expected base64-encoded PNG data`);
+  }
+  if (typeof fundus.oct_volume_id !== "string") {
+    throw new Error(`${path}: fundus image is not linked to an OCT volume`);
+  }
+  return {
+    image: `data:image/png;base64,${fundus.image_data}`,
+    octVolumeId: fundus.oct_volume_id,
+  };
 }
 
-async function loadVolume(id: string, scans: unknown): Promise<Volume> {
+async function loadVolume(volume: OCTVolume): Promise<Volume> {
+  const scans = volume.image_data;
   if (
     !Array.isArray(scans) ||
-    scans.length !== OCT_VOLUME_SIZE ||
+    scans.length === 0 ||
     !scans.every((scan): scan is string => typeof scan === "string")
   ) {
     throw new Error(
-      `expected ${OCT_VOLUME_SIZE} base64-encoded PNG scans`,
+      `/data/oct_volumes/${volume.id}: expected base64-encoded PNG scans`,
     );
   }
 
   return {
-    id,
-    size: OCT_VOLUME_SIZE,
+    id: volume.id,
+    size: scans.length,
     width: OCT_SCAN_WIDTH,
     height: OCT_SCAN_HEIGHT,
     scans: scans.map((scan) => `data:image/png;base64,${scan}`),
   };
 }
 
-async function pickDistractor(
-  correctId: string,
-): Promise<string> {
-  for (let tries = 0; tries < 10; tries++) {
-    const id = await get<string>("/data/oct/random");
-    if (id === correctId) continue;
-    return id;
+async function pickDistractor(correctId: string): Promise<OCTVolume> {
+  const params = new URLSearchParams({
+    random: "true",
+    has_fundus_image: "true",
+    limit: "2",
+  });
+  const volumes = await get<OCTVolume[]>(`/data/oct_volumes?${params}`);
+  const distractor = volumes.find((volume) => volume.id !== correctId);
+  if (!distractor) {
+    throw new Error("Could not find a distractor volume");
   }
-  throw new Error("Could not find a distractor volume");
+  return get<OCTVolume>(
+    `/data/oct_volumes/${encodeURIComponent(distractor.id)}?image_data=true`,
+  );
 }
 
 export const caseQuery = (fundusId: string) =>
   queryOptions({
     queryKey: ["case", fundusId],
     queryFn: async (): Promise<Case> => {
-      const [fundusImage, correctVolume] = await Promise.all([
-        loadFundus(fundusId),
-        get<unknown>(`/data/oct/${fundusId}`),
+      const { image: fundusImage, octVolumeId } = await loadFundus(fundusId);
+      const [correctVolume, otherVolume] = await Promise.all([
+        get<OCTVolume>(
+          `/data/oct_volumes/${encodeURIComponent(octVolumeId)}?image_data=true`,
+        ),
+        pickDistractor(octVolumeId),
       ]);
-      const otherId = await pickDistractor(fundusId);
-      const otherVolume = await get<unknown>(`/data/oct/${otherId}`);
       const vols = await Promise.all([
-        loadVolume(fundusId, correctVolume),
-        loadVolume(otherId, otherVolume),
+        loadVolume(correctVolume),
+        loadVolume(otherVolume),
       ]);
       return {
         fundusId,
-        correctId: fundusId,
+        correctId: octVolumeId,
         fundusImage,
         volumes: shuffle(vols) as [Volume, Volume],
       };

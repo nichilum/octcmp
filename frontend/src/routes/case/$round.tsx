@@ -64,7 +64,7 @@ function CaseView({
 
   // Warm up the next case's metadata while the reader works on this one.
   useEffect(() => {
-    if (nextFundusId) qc.prefetchQuery(caseQuery(nextFundusId));
+    if (nextFundusId) qc.query(caseQuery(nextFundusId));
   }, [qc, nextFundusId]);
 
   const setIndex = (v: 0 | 1) => (i: number) => {
