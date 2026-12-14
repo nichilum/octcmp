@@ -4,9 +4,8 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   caseQuery,
   planQuery,
-  resultsQuery
-
-
+  resultsQuery,
+  submitResult
 } from "../../api";
 import type {Case, Result} from "../../api";
 import { BScanViewer } from "../../components/BScanViewer";
@@ -89,6 +88,11 @@ function CaseView({
       ...prev,
       result,
     ]);
+
+    if (!nextFundusId) {
+      submitResult(qc);
+    }
+
     navigate(
       nextFundusId
         ? { to: "/case/$round", params: { round: String(round + 1) } }

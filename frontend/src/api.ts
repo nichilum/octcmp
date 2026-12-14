@@ -41,6 +41,11 @@ export type Result = {
   coverage: Record<string, number>; // volume id -> fraction of B-scans viewed
 };
 
+export type SubmitResult = {
+  numCases: number;
+  numCorrectCases: number;
+}
+
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(API_PATH + path);
   if (!res.ok) {
@@ -170,3 +175,24 @@ export function resetSession(qc: QueryClient) {
   qc.removeQueries({ queryKey: ["case"] });
   qc.setQueryData(resultsQuery.queryKey, []);
 }
+
+export const submitResult = async(
+  qc: QueryClient,
+) => {
+  const results = qc.getQueryData<Result[]>(resultsQuery.queryKey) ?? [];
+  const numCases = results.length;
+  const numCorrectCases = results.filter((r) => r.correct).length;
+
+  const res = await fetch(API_PATH + "/data/tests", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ "num_cases": numCases, "num_correct_cases": numCorrectCases }),
+  });
+
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new Error(`/submit: ${res.status}${detail ? ` ${detail}` : ""}`);
+  }
+};
