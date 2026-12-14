@@ -1,46 +1,64 @@
 import { useEffect, useRef } from "react";
-import type {Volume} from "../api";
+import { LinkIcon, UnlinkIcon } from "lucide-react";
+import type { Volume } from "../api";
 import { usePreload } from "../hooks/usePreload";
+import { useBScanStore } from "../stores/syncStore";
+import { Button } from "./ui/button";
+import { Slider } from "./ui/slider";
+
+type Label = "A" | "B";
 
 type Props = {
   volume: Volume;
-  label: "A" | "B";
-  index: number;
-  onIndexChange: (i: number) => void;
+  label: Label;
 };
 
-const WHEEL_PX_PER_SCAN = 40;
+const WHEEL_PX_PER_SCAN = 120;
 const DRAG_PX_PER_SCAN = 3;
 
-export function BScanViewer({ volume, label, index, onIndexChange }: Props) {
+export function BScanViewer({ volume, label }: Props) {
   const max = volume.size - 1;
   const { loaded, ready } = usePreload(volume.scans);
 
-  const stage = useRef<HTMLDivElement>(null);
+  const index = useBScanStore((state) => state.indices[label]);
+  const linked = useBScanStore((state) => state.linked);
+  const setIndex = useBScanStore((state) => state.setIndex);
+  const toggleLinked = useBScanStore((state) => state.toggleLinked);
+  const initialize = useBScanStore((state) => state.initialize);
+
+  const stageRef = useRef<HTMLDivElement>(null);
   const indexRef = useRef(index);
+  const dragRef = useRef<{ y: number; index: number } | null>(null);
+
   indexRef.current = index;
-  const go = (i: number) => onIndexChange(Math.min(max, Math.max(0, i)));
 
-  // Wheel needs a non-passive listener to stop the page from scrolling.
+  const go = (next: number) => setIndex(label, next, max);
+
   useEffect(() => {
-    const el = stage.current;
-    if (!el) return;
-    let acc = 0;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      acc += e.deltaY;
-      const steps = Math.trunc(acc / WHEEL_PX_PER_SCAN);
-      if (steps) {
-        acc -= steps * WHEEL_PX_PER_SCAN;
-        onIndexChange(Math.min(max, Math.max(0, indexRef.current + steps)));
-      }
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [max, onIndexChange]);
+    initialize(label, volume.size);
+  }, [initialize, label, volume.size]);
 
-  // Vertical drag to scrub.
-  const drag = useRef<{ y: number; start: number } | null>(null);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    let wheelPixels = 0;
+
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
+
+      wheelPixels += event.deltaY;
+      const steps = Math.trunc(wheelPixels / WHEEL_PX_PER_SCAN);
+
+      if (!steps) return;
+
+      wheelPixels -= steps * WHEEL_PX_PER_SCAN;
+      useBScanStore.getState().setIndex(label, indexRef.current + steps, max);
+    };
+
+    stage.addEventListener("wheel", handleWheel, { passive: false });
+    return () => stage.removeEventListener("wheel", handleWheel);
+  }, [label, max]);
 
   return (
     <section
@@ -55,39 +73,44 @@ export function BScanViewer({ volume, label, index, onIndexChange }: Props) {
       </header>
 
       <div
-        ref={stage}
+        ref={stageRef}
         tabIndex={0}
         role="img"
-        aria-label={`Volume ${label}, B-scan ${index + 1} of ${volume.size}. Use arrow keys to scrub.`}
+        aria-label={`Volume ${label}, B-scan ${index + 1} of ${volume.size}`}
         style={{ aspectRatio: `${volume.width} / ${volume.height}` }}
         className="relative w-full cursor-ns-resize touch-none select-none bg-black"
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { y: e.clientY, start: index };
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          dragRef.current = { y: event.clientY, index };
         }}
-        onPointerMove={(e) => {
-          if (!drag.current) return;
+        onPointerMove={(event) => {
+          if (!dragRef.current) return;
+
           go(
-            drag.current.start +
-              Math.round((e.clientY - drag.current.y) / DRAG_PX_PER_SCAN),
+            dragRef.current.index +
+              Math.round(
+                (event.clientY - dragRef.current.y) / DRAG_PX_PER_SCAN,
+              ),
           );
         }}
-        onPointerUp={() => (drag.current = null)}
-        onKeyDown={(e) => {
-          const step = e.shiftKey ? 10 : 1;
-          const keys: Record<string, number> = {
+        onPointerUp={() => {
+          dragRef.current = null;
+        }}
+        onKeyDown={(event) => {
+          const step = event.shiftKey ? 10 : 1;
+          const changes: Record<string, number> = {
             ArrowDown: step,
             ArrowRight: step,
-            PageDown: 10,
             ArrowUp: -step,
             ArrowLeft: -step,
+            PageDown: 10,
             PageUp: -10,
           };
-          if (e.key === "Home") go(0);
-          else if (e.key === "End") go(max);
-          else if (e.key in keys) go(index + keys[e.key]);
-          else return;
-          e.preventDefault();
+
+          if (!(event.key in changes)) return;
+
+          event.preventDefault();
+          go(index + changes[event.key]);
         }}
       >
         <img
@@ -96,6 +119,7 @@ export function BScanViewer({ volume, label, index, onIndexChange }: Props) {
           draggable={false}
           className="h-full w-full object-contain"
         />
+
         {!ready && (
           <div className="absolute inset-x-0 bottom-0 bg-black/70 px-3 py-1.5 text-xs text-muted">
             Loading scans… {loaded} / {volume.size}
@@ -108,16 +132,26 @@ export function BScanViewer({ volume, label, index, onIndexChange }: Props) {
           </div>
         )}
       </div>
+      <div className="mx-4 my-3">
+        <Slider
+          min={0}
+          max={max}
+          value={index}
+          onValueChange={(value) => go(Number(value))}
+          aria-label={`Volume ${label} B-scan position`}
+        />
+      </div>
 
-      <input
-        type="range"
-        min={0}
-        max={max}
-        value={index}
-        onChange={(e) => go(Number(e.target.value))}
-        aria-label={`Volume ${label} B-scan position`}
-        className="mx-4 my-3 accent-signal"
-      />
+      <Button
+        variant="ghost"
+        size="icon"
+        className="self-center"
+        onClick={toggleLinked}
+        aria-label={linked ? "Unlink B-scan viewers" : "Link B-scan viewers"}
+        aria-pressed={linked}
+      >
+        {linked ? <LinkIcon /> : <UnlinkIcon />}
+      </Button>
     </section>
   );
 }

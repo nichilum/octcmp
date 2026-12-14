@@ -15,12 +15,12 @@ function Results() {
       <h1 className="text-3xl font-semibold">
         {correct} of {results.length} correct
       </h1>
-      <p className="text-muted">
+      <p className="text-foreground">
         Median time per case: {(median / 1000).toFixed(1)} s
       </p>
 
       <table className="w-full text-left text-sm">
-        <thead className="text-muted">
+        <thead className="text-foreground">
           <tr className="border-b border-line">
             <th className="py-2 font-normal">Case</th>
             <th className="font-normal">Answer</th>

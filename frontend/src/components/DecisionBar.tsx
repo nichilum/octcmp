@@ -1,4 +1,5 @@
 import type { Volume } from "../api";
+import { Button } from "./ui/button";
 
 type Props = {
   volumes: [Volume, Volume];
@@ -23,30 +24,27 @@ export function DecisionBar({ volumes, choice, onChoice, onSubmit }: Props) {
           {volumes.map((v, i) => {
             const on = choice === v.id;
             return (
-              <button
+              <Button
+                variant={on ? "default" : "outline"}
                 key={v.id}
                 role="radio"
                 aria-checked={on}
                 onClick={() => onChoice(v.id)}
-                className={`rounded-md border px-5 py-2 transition-colors ${
-                  on
-                    ? "border-signal bg-signal/15 text-signal"
-                    : "border-line hover:border-muted"
-                }`}
               >
                 Volume {i === 0 ? "A" : "B"}
-              </button>
+              </Button>
             );
           })}
         </div>
 
-        <button
+        <Button
+          variant="secondary"
+          size="lg"
           onClick={onSubmit}
           disabled={!choice}
-          className="rounded-md bg-signal px-5 py-2 font-medium text-room disabled:cursor-not-allowed disabled:opacity-30"
         >
           Submit answer
-        </button>
+        </Button>
       </div>
     </footer>
   );
