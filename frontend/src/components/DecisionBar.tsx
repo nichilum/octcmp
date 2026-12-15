@@ -1,8 +1,8 @@
-import type { Volume } from "../api";
+import type { OCTVolume } from "../api";
 import { Button } from "./ui/button";
 
 type Props = {
-  volumes: [Volume, Volume];
+  volumes: OCTVolume[];
   choice: string | null;
   onChoice: (volumeId: string) => void;
   onSubmit: () => void;
@@ -10,10 +10,10 @@ type Props = {
 
 export function DecisionBar({ volumes, choice, onChoice, onSubmit }: Props) {
   return (
-    <footer className="sticky bottom-0 border-t border-line bg-room/95 backdrop-blur">
+    <footer className="shrink-0 border-t border-line bg-background/95 backdrop-blur">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-4 px-6 py-3">
         <p id="decision-label" className="mr-auto text-sm text-muted">
-          Which volume belongs to this fundus image?
+
         </p>
 
         <div
@@ -31,7 +31,7 @@ export function DecisionBar({ volumes, choice, onChoice, onSubmit }: Props) {
                 aria-checked={on}
                 onClick={() => onChoice(v.id)}
               >
-                Volume {i === 0 ? "A" : "B"}
+                Volume {String.fromCharCode(65 + i)}
               </Button>
             );
           })}

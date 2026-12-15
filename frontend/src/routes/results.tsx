@@ -25,22 +25,22 @@ function Results() {
             <th className="py-2 font-normal">Case</th>
             <th className="font-normal">Answer</th>
             <th className="font-normal">Time</th>
-            <th className="font-normal">B-scans viewed</th>
+            {/* <th className="font-normal">B-scans viewed</th> */}
           </tr>
         </thead>
         <tbody>
           {results.map((r, i) => (
             <tr key={r.fundusId} className="border-b border-line">
               <td className="py-2">{i + 1}</td>
-              <td className={r.correct ? "text-signal" : "text-red-400"}>
+              <td className={r.correct ? "text-emerald-400" : "text-red-400"}>
                 {r.correct ? "Correct" : "Incorrect"}
               </td>
               <td>{(r.timeMs / 1000).toFixed(1)} s</td>
-              <td>
+ {/*              <td>
                 {Object.values(r.coverage)
                   .map((f) => `${Math.round(f * 100)}%`)
                   .join(" / ")}
-              </td>
+              </td> */}
             </tr>
           ))}
         </tbody>

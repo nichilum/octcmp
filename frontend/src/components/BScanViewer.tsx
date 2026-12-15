@@ -1,26 +1,26 @@
 import { useEffect, useRef } from "react";
 import { LinkIcon, UnlinkIcon } from "lucide-react";
-import type { Volume } from "../api";
+import { OCT_SCAN_HEIGHT, OCT_SCAN_WIDTH, type OCTVolume } from "../api";
 import { usePreload } from "../hooks/usePreload";
 import { useBScanStore } from "../stores/syncStore";
 import { Button } from "./ui/button";
 import { Slider } from "./ui/slider";
 
-type Label = "A" | "B";
-
 type Props = {
-  volume: Volume;
-  label: Label;
+  volume: OCTVolume;
+  label: string;
 };
 
 const WHEEL_PX_PER_SCAN = 120;
 const DRAG_PX_PER_SCAN = 3;
 
 export function BScanViewer({ volume, label }: Props) {
-  const max = volume.size - 1;
-  const { loaded, ready } = usePreload(volume.scans);
+  const scans = volume.image_data ?? [];
+  const scanSize = scans.length;
+  const { loaded, ready } = usePreload(scans);
 
-  const index = useBScanStore((state) => state.indices[label]);
+  const storedIndex = useBScanStore((state) => state.indices[label]);
+  const index = storedIndex ?? Math.floor(Math.max(0, scanSize - 1) / 2);
   const linked = useBScanStore((state) => state.linked);
   const setIndex = useBScanStore((state) => state.setIndex);
   const toggleLinked = useBScanStore((state) => state.toggleLinked);
@@ -32,11 +32,11 @@ export function BScanViewer({ volume, label }: Props) {
 
   indexRef.current = index;
 
-  const go = (next: number) => setIndex(label, next, max);
+  const go = (next: number) => setIndex(label, next);
 
   useEffect(() => {
-    initialize(label, volume.size);
-  }, [initialize, label, volume.size]);
+    initialize(label, scanSize);
+  }, [initialize, label, scanSize]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -53,12 +53,12 @@ export function BScanViewer({ volume, label }: Props) {
       if (!steps) return;
 
       wheelPixels -= steps * WHEEL_PX_PER_SCAN;
-      useBScanStore.getState().setIndex(label, indexRef.current + steps, max);
+      useBScanStore.getState().setIndex(label, indexRef.current + steps);
     };
 
     stage.addEventListener("wheel", handleWheel, { passive: false });
     return () => stage.removeEventListener("wheel", handleWheel);
-  }, [label, max]);
+  }, [label]);
 
   return (
     <section
@@ -68,7 +68,7 @@ export function BScanViewer({ volume, label }: Props) {
       <header className="flex items-baseline justify-between px-4 py-2">
         <h2 className="font-medium">Volume {label}</h2>
         <output className="text-sm text-foreground/40">
-          B-scan {index + 1} / {volume.size}
+          B-scan {index + 1} / {scanSize}
         </output>
       </header>
 
@@ -76,9 +76,8 @@ export function BScanViewer({ volume, label }: Props) {
         ref={stageRef}
         tabIndex={0}
         role="img"
-        aria-label={`Volume ${label}, B-scan ${index + 1} of ${volume.size}`}
-        style={{ aspectRatio: `${volume.width} / ${volume.height}` }}
-        className="relative w-full cursor-ns-resize touch-none select-none bg-black"
+        aria-label={`Volume ${label}, B-scan ${index + 1} of ${scanSize}`}
+        className="relative min-h-0 w-full flex-1 cursor-ns-resize touch-none select-none bg-black"
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
           dragRef.current = { y: event.clientY, index };
@@ -114,7 +113,7 @@ export function BScanViewer({ volume, label }: Props) {
         }}
       >
         <img
-          src={volume.scans[index]}
+          src={scans[index]}
           alt=""
           draggable={false}
           className="h-full w-full object-contain"
@@ -122,11 +121,11 @@ export function BScanViewer({ volume, label }: Props) {
 
         {!ready && (
           <div className="absolute inset-x-0 bottom-0 bg-black/70 px-3 py-1.5 text-xs text-muted">
-            Loading scans… {loaded} / {volume.size}
+            Loading scans… {loaded} / {scanSize}
             <div className="mt-1 h-0.5 bg-line">
               <div
                 className="h-full bg-signal"
-                style={{ width: `${(loaded / volume.size) * 100}%` }}
+                style={{ width: `${(loaded / scanSize) * 100}%` }}
               />
             </div>
           </div>
@@ -135,7 +134,7 @@ export function BScanViewer({ volume, label }: Props) {
       <div className="mx-4 my-3">
         <Slider
           min={0}
-          max={max}
+          max={scanSize - 1}
           value={index}
           onValueChange={(value) => go(Number(value))}
           aria-label={`Volume ${label} B-scan position`}

@@ -108,6 +108,7 @@ def get_oct_volumes(
     patient_id: uuid.UUID | None = None,
     has_fundus_image: bool = True,
     fundus_image_id: uuid.UUID | None = None,
+    not_fundus_image_id: uuid.UUID | None = None,
     limit: int | None = None,
     image_data: bool = False,
 ):
@@ -123,6 +124,8 @@ def get_oct_volumes(
         query = query.order_by(func.random())
     if fundus_image_id:
         query = query.where(OCTVolume.fundus_image_id == fundus_image_id)
+    if not_fundus_image_id:
+        query = query.where(OCTVolume.fundus_image_id != not_fundus_image_id)
     if has_fundus_image:
         query = query.where(OCTVolume.fundus_image_id != None)
 

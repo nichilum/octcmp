@@ -1,13 +1,13 @@
 import { create } from "zustand";
 
-type Label = "A" | "B";
-
 type BScanStore = {
   linked: boolean;
-  indices: Record<Label, number>;
+  indices: Record<string, number>;
+  maxIndices: Record<string, number>;
   toggleLinked: () => void;
-  setIndex: (label: Label, index: number, max: number) => void;
-  initialize: (label: Label, size: number) => void;
+  initialize: (label: string, size: number) => void;
+  setIndex: (label: string, index: number) => void;
+  reset: () => void;
 };
 
 const clamp = (value: number, max: number) =>
@@ -15,34 +15,57 @@ const clamp = (value: number, max: number) =>
 
 export const useBScanStore = create<BScanStore>((set) => ({
   linked: true,
-  indices: { A: 0, B: 0 },
+  indices: {},
+  maxIndices: {},
 
   initialize: (label, size) =>
-      set((state) => {
-        return {
-          indices: {
-            ...state.indices,
-            [label]: Math.floor((size - 1) / 2),
-          },
-        };
-      }),
-
-  toggleLinked: () =>
-    set(({ linked }) => ({
-      linked: !linked,
-    })),
-
-  setIndex: (label, index, max) =>
     set((state) => {
-      const next = clamp(index, max);
-      const other = label === "A" ? "B" : "A";
+      const max = Math.max(0, size - 1);
 
       return {
         indices: {
           ...state.indices,
-          [label]: next,
-          ...(state.linked ? { [other]: next } : {}),
+          [label]: Math.floor(max / 2),
+        },
+        maxIndices: {
+          ...state.maxIndices,
+          [label]: max,
         },
       };
     }),
+
+  toggleLinked: () =>
+    set((state) => ({
+      linked: !state.linked,
+    })),
+
+  setIndex: (label, index) =>
+    set((state) => {
+      const sourceMax = state.maxIndices[label] ?? 0;
+      const sourceIndex = clamp(index, sourceMax);
+
+      if (!state.linked) {
+        return {
+          indices: {
+            ...state.indices,
+            [label]: sourceIndex,
+          },
+        };
+      }
+
+      return {
+        indices: Object.fromEntries(
+          Object.keys(state.indices).map((key) => [
+            key,
+            clamp(sourceIndex, state.maxIndices[key] ?? 0),
+          ]),
+        ),
+      };
+    }),
+
+  reset: () => ({
+    linked: true,
+    indices: {},
+    maxIndices: {},
+  }),
 }));

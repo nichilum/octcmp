@@ -1,13 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import {
-  caseQuery,
-  planQuery,
-  resultsQuery,
-  submitResult
-} from "../../api";
-import type {Case, Result} from "../../api";
+import { caseQuery, planQuery, resultsQuery, submitResult } from "../../api";
+import type { Case, Result } from "../../api";
 import { BScanViewer } from "../../components/BScanViewer";
 import { DecisionBar } from "../../components/DecisionBar";
 import { ModeToggle } from "#/components/ModeToggle";
@@ -52,14 +47,12 @@ function CaseView({
   const navigate = useNavigate();
   const startedAt = useRef(performance.now());
 
-  const [idx, setIdx] = useState<[number, number]>(() => [
-    Math.floor(c.volumes[0].size / 2),
-    Math.floor(c.volumes[1].size / 2),
-  ]);
-  const seen = useRef<[Set<number>, Set<number>]>([
-    new Set([idx[0]]),
-    new Set([idx[1]]),
-  ]);
+  const volumes = useMemo(
+    () =>
+      [c.correctVolume, ...c.incorrectVolumes].sort(() => Math.random() - 0.5),
+    [c.correctVolume, c.incorrectVolumes],
+  );
+
   const [choice, setChoice] = useState<string | null>(null);
 
   // Warm up the next case's metadata while the reader works on this one.
@@ -75,10 +68,6 @@ function CaseView({
       correctId: c.correctId,
       correct: choice === c.correctId,
       timeMs: Math.round(performance.now() - startedAt.current),
-      coverage: {
-        [c.volumes[0].id]: seen.current[0].size / c.volumes[0].size,
-        [c.volumes[1].id]: seen.current[1].size / c.volumes[1].size,
-      },
     };
     qc.setQueryData<Result[]>(resultsQuery.queryKey, (prev = []) => [
       ...prev,
@@ -97,8 +86,8 @@ function CaseView({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-muted">
+    <div className="flex min-h-dvh flex-col h-dvh overflow-hidden">
+      <header className="shrink-0 border-b border-muted">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-3">
           <h1 className="font-medium">
             Case {round} of {total}
@@ -119,31 +108,39 @@ function CaseView({
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-[1600px] flex-1 content-start gap-4 px-6 py-4 lg:grid-cols-[1.1fr_1fr_1fr]">
-        <figure className="overflow-hidden rounded-md border border-line bg-panel">
-          <figcaption className="px-4 py-2 font-medium">
+      <main className="mx-auto grid min-h-0 w-full max-w-[1600px] flex-1 grid-rows-[minmax(0,0.9fr)_minmax(0,1fr)] gap-4 overflow-hidden px-6 py-4">
+        <figure className="flex min-h-0 w-full flex-col overflow-hidden rounded-md border border-line bg-background">
+          <figcaption className="shrink-0 px-4 py-2 font-medium">
             Fundus image
           </figcaption>
-          <div className="bg-black">
+
+          <div className="flex min-h-0 flex-1 justify-center bg-black">
             <img
               src={c.fundusImage}
               alt="Fundus photograph"
-              className="mx-auto max-h-[calc(100dvh-11rem)] w-full object-contain"
+              className="h-full max-w-full object-contain"
             />
           </div>
         </figure>
 
-        {c.volumes.map((v, i) => (
-          <BScanViewer
-            key={v.id}
-            volume={v}
-            label={i === 0 ? "A" : "B"}
-          />
-        ))}
+        <div
+          className="grid min-h-0 gap-4 overflow-hidden"
+          style={{
+            gridTemplateColumns: `repeat(${volumes.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {volumes.map((volume, index) => (
+            <BScanViewer
+              key={volume.id}
+              volume={volume}
+              label={String.fromCharCode(65 + index)}
+            />
+          ))}
+        </div>
       </main>
 
       <DecisionBar
-        volumes={c.volumes}
+        volumes={volumes}
         choice={choice}
         onChoice={setChoice}
         onSubmit={submit}
