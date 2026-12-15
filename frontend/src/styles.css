@@ -5,6 +5,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+body {
+    @apply bg-background text-foreground;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

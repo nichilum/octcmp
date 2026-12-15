@@ -67,7 +67,7 @@ export function BScanViewer({ volume, label }: Props) {
     >
       <header className="flex items-baseline justify-between px-4 py-2">
         <h2 className="font-medium">Volume {label}</h2>
-        <output className="text-sm text-muted">
+        <output className="text-sm text-foreground/40">
           B-scan {index + 1} / {volume.size}
         </output>
       </header>

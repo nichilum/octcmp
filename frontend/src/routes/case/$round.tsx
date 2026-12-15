@@ -10,6 +10,7 @@ import {
 import type {Case, Result} from "../../api";
 import { BScanViewer } from "../../components/BScanViewer";
 import { DecisionBar } from "../../components/DecisionBar";
+import { ModeToggle } from "#/components/ModeToggle";
 
 export const Route = createFileRoute("/case/$round")({
   loader: async ({ context: { queryClient }, params }) => {
@@ -97,23 +98,24 @@ function CaseView({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-line">
+      <header className="border-b border-muted">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-3">
           <h1 className="font-medium">
             Case {round} of {total}
           </h1>
           <div
-            className="h-1 w-48 bg-line"
+            className="h-1 w-52 bg-muted rounded-full"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={total}
             aria-valuenow={round - 1}
           >
             <div
-              className="h-full bg-signal"
+              className="h-full bg-primary rounded-full"
               style={{ width: `${((round - 1) / total) * 100}%` }}
             />
           </div>
+          <ModeToggle />
         </div>
       </header>
 
